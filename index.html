@@ -29,20 +29,41 @@ h1{font:700 34px Amiri,serif;margin:0 0 12px}
 .bar{position:absolute;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#000b;color:#fff}
 #top{top:env(safe-area-inset-top,0)}#bot{bottom:env(safe-area-inset-bottom,0)}
 #msg{margin-top:12px}
+h1{font-size:40px;color:var(--ink)}
+.add{background:#1f5c4a;color:#fff;border:0;border-radius:30px;padding:12px 22px;font-weight:700}
+#q{width:100%;margin-top:14px;padding:10px 16px;border-radius:30px;border:1px solid #8886;background:transparent;color:inherit;font:inherit}
+#cont{width:100%;margin-top:14px;border:0;border-radius:14px;padding:16px;text-align:start;background:linear-gradient(120deg,#1f5c4a,#17302a);color:#fff}
+#shelf{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+.book{border-radius:4px 8px 8px 4px;background-size:cover!important;background-position:center!important}
+.name{font-size:13px;margin-top:6px;max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{width:96px;height:4px;accent-color:var(--gold)}
+.acts{display:flex}.name input{width:96px;font:inherit}
+#bot{flex-direction:column;align-items:stretch}.row{display:flex;justify-content:space-between;gap:6px}
+#bot button{padding:6px 10px}#range{width:100%;accent-color:var(--gold)}
+#marks{display:flex;gap:6px;overflow-x:auto}
+[data-paper=sepia] #cv{filter:sepia(.5) brightness(.97)}
+[data-paper=night] #cv{filter:invert(.9) hue-rotate(180deg)}
 </style>
 </head>
 <body>
 <main id="lib">
   <h1>مكتبتي</h1>
   <label class="add">أضف كتاب PDF<input id="file" type="file" accept="application/pdf" multiple hidden></label>
+  <input id="q" type="search" placeholder="ابحث في كتبك" aria-label="بحث">
   <div id="msg" role="status"></div>
+  <button id="cont" hidden></button>
   <div id="shelf"></div>
 </main>
 <section id="reader" hidden>
   <div id="stage"><canvas id="cv"></canvas></div>
   <div id="hint" role="status" hidden style="position:absolute;bottom:40px;left:10%;right:10%;text-align:center;padding:10px;border-radius:8px;background:#000c;color:#fff;pointer-events:none">للخروج: اضغط مطولًا على الصفحة</div>
   <div class="bar" id="top"><button id="close">المكتبة</button><span id="count"></span><button id="full">ملء الشاشة</button><button id="dir"></button></div>
-  <div class="bar" id="bot"><button id="next">التالية</button><button id="out" aria-label="تصغير">−</button><button id="in" aria-label="تكبير">+</button><button id="prev">السابقة</button></div>
+  <div class="bar" id="bot">
+    <div id="marks"></div>
+    <input id="range" type="range" min="1" aria-label="انتقل لصفحة">
+    <div class="row"><button id="mark">علامة</button><button id="paper"></button><button id="snd"></button></div>
+    <div class="row"><button id="next">التالية</button><button id="out" aria-label="تصغير">−</button><button id="in" aria-label="تكبير">+</button><button id="prev">السابقة</button></div>
+  </div>
 </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -56,28 +77,53 @@ async function save(b){
   if(!mem.includes(b))mem.push(b);
   $('msg').textContent='تعذّر الحفظ على الجهاز، الكتاب متاح حتى تغلق الصفحة.';
 }
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+async function cover(b){
+  try{
+    const d=await pdfjsLib.getDocument({data:await b.file.arrayBuffer(),isEvalSupported:false}).promise;
+    const pg=await d.getPage(1),vp=pg.getViewport({scale:200/pg.getViewport({scale:1}).width});
+    const c=el('canvas');c.width=vp.width;c.height=vp.height;
+    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+    b.cover=c.toDataURL('image/jpeg',.7);b.total=d.numPages;d.destroy();await save(b);
+  }catch(e){b.cover=''}
+}
+let drawId=0;
 async function shelf(){
-  let list=[];
+  const id=++drawId;let list=[];
   try{if(db)list=await req(store('readonly').getAll())}catch(e){}
-  list=list.concat(mem.filter(m=>!list.some(b=>b.id===m.id)));
+  list=list.concat(mem.filter(m=>!list.some(b=>b.id===m.id))).sort((a,b)=>(b.last||b.id)-(a.last||a.id));
+  if(id!==drawId)return;
+  const q=$('q').value.trim().toLowerCase(),recent=list.find(b=>b.last);
+  $('cont').hidden=!recent||!!q;
+  if(recent){$('cont').textContent='كمّل قراءة: '+recent.name+' (صفحة '+recent.page+')';$('cont').onclick=()=>open(recent)}
   $('shelf').textContent='';
-  if(!list.length)$('shelf').textContent='الرف فاضي. أضف أول كتاب من موبايلك.';
-  list.forEach((b,i)=>{
-    const s=document.createElement('div');s.className='slot';
-    const c=document.createElement('button');c.className='book';c.textContent=b.name;
-    c.style.background=['#1f5c4a','#7a2e3a','#25436b','#5b4a2a'][i%4];
+  const found=list.filter(b=>b.name.toLowerCase().includes(q));
+  if(!found.length)$('shelf').textContent=q?'مفيش كتاب بالاسم ده.':'الرف فاضي. أضف أول كتاب من موبايلك.';
+  found.forEach((b,i)=>{
+    const slot=el('div','slot'),c=el('button','book',b.cover?'':b.name);
+    c.setAttribute('aria-label',b.name);
+    c.style.background=b.cover?`url(${b.cover})`:['#1f5c4a','#7a2e3a','#25436b','#5b4a2a'][i%4];
     c.onclick=()=>open(b);
-    const d=document.createElement('button');d.className='del';d.textContent='حذف';
+    const n=el('div','name',b.name),pr=el('progress','prog');
+    pr.max=b.total||1;pr.value=b.total?b.page:0;
+    const acts=el('div','acts'),r=el('button','del','تسمية'),d=el('button','del','حذف');
+    r.onclick=()=>{
+      const inp=el('input');inp.value=b.name;n.replaceChildren(inp);inp.focus();
+      inp.onblur=async()=>{b.name=inp.value.trim()||b.name;await save(b);shelf()};
+      inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};
+    };
     let sure=false;
     d.onclick=async()=>{
-      if(!sure){sure=true;d.textContent='اضغط للتأكيد';return}
+      if(!sure){sure=true;d.textContent='تأكيد؟';return}
       mem=mem.filter(m=>m.id!==b.id);
       try{if(db)await req(store('readwrite').delete(b.id))}catch(e){}
       shelf();
     };
-    s.append(c,d);$('shelf').append(s);
+    acts.append(r,d);slot.append(c,n,pr,acts);$('shelf').append(slot);
+    if(b.cover===undefined)cover(b).then(()=>{if(b.cover)c.style.background=`url(${b.cover}) center/cover`,c.textContent=''});
   });
 }
+$('q').oninput=shelf;
 $('file').onchange=async e=>{
   for(const f of e.target.files)await save({id:Date.now()+Math.random(),name:f.name.replace(/\.pdf$/i,''),file:f,page:1,rtl:true});
   e.target.value='';shelf();
@@ -88,7 +134,7 @@ const R=()=>Math.min(devicePixelRatio||1,2.5);
 async function open(b){
   try{pdf=await pdfjsLib.getDocument({data:await b.file.arrayBuffer(),isEvalSupported:false}).promise}
   catch(e){$('msg').textContent='الملف ده مش راضي يفتح. ممكن يكون تالف أو محمي بكلمة سر.';return}
-  book=b;page=b.page;rtl=b.rtl;cache={};
+  book=b;b.last=Date.now();b.total=pdf.numPages;awake();page=b.page;rtl=b.rtl;cache={};
   $('lib').hidden=true;$('reader').hidden=false;bars(true);size();await show();
 }
 function size(){W=stage.clientWidth;H=stage.clientHeight}
@@ -163,7 +209,7 @@ async function show(){
   cur=await render(page);z=1;zoom();sharpJob++;blank(cur);
   $('count').textContent=page+' / '+pdf.numPages;
   $('dir').textContent=rtl?'كتاب عربي':'كتاب إنجليزي';
-  book.page=page;book.rtl=rtl;save(book);
+  book.page=page;book.rtl=rtl;save(book);marks();
   for(const k in cache)if(Math.abs(k-page)>2)delete cache[k];
   if(page<pdf.numPages)render(page+1);
 }
@@ -181,7 +227,7 @@ function finish(f,done){
     const a=Math.min(1,(now-start)/ms),e=a<.5?2*a*a:1-2*(1-a)*(1-a);
     t=from+(end-from)*e;draw(f.top,f.under,t,f.cy,f.dy||(f.cy?-H:H)*.15);
     if(a<1){requestAnimationFrame(tick);return}
-    if(done)page+=f.step;
+    if(done){page+=f.step;rustle()}
     await show();flip=null;busy=false;
   };
   requestAnimationFrame(tick);
@@ -246,6 +292,35 @@ $('out').onclick=()=>{if(!busy){zoomAt(z/1.4,W/2,H/2);sharp()}};
 $('dir').onclick=()=>{if(!busy){rtl=!rtl;show()}};
 $('close').onclick=()=>{if(!busy){$('reader').hidden=true;$('lib').hidden=false;shelf()}};
 addEventListener('resize',()=>{if(!$('reader').hidden&&!busy){size();cache={};show()}});
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const papers={white:'ورق أبيض',sepia:'ورق دافي',night:'ليلي'};
+let paper=papers[get('paper')]?get('paper'):'white',sound=get('snd')!=='0',ac;
+function looks(){document.documentElement.dataset.paper=paper;$('paper').textContent=papers[paper];$('snd').textContent=sound?'الصوت شغال':'صامت'}
+$('paper').onclick=()=>{const k=Object.keys(papers);paper=k[(k.indexOf(paper)+1)%3];put('paper',paper);looks()};
+$('snd').onclick=()=>{sound=!sound;put('snd',sound?'1':'0');looks()};
+function rustle(){
+  if(!sound)return;
+  try{
+    ac=ac||new AudioContext();ac.resume();
+    const n=ac.sampleRate*.25,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n)**2*.15;
+    const src=ac.createBufferSource(),f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1800;
+    src.buffer=b;src.connect(f).connect(ac.destination);src.start();
+  }catch(e){}
+}
+async function awake(){try{await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('reader').hidden)awake()});
+function marks(){
+  const m=book.marks||[];
+  $('range').max=pdf.numPages;$('range').value=page;
+  $('mark').textContent=m.includes(page)?'شيل العلامة':'ضيف علامة';
+  $('marks').replaceChildren(...m.map(n=>{const b=el('button','','صفحة '+n);b.onclick=()=>go(n);return b}));
+}
+function go(n){if(busy)return;page=n;show()}
+$('range').oninput=e=>$('count').textContent=e.target.value+' / '+pdf.numPages;
+$('range').onchange=e=>go(+e.target.value);
+$('mark').onclick=()=>{const m=book.marks||[];book.marks=m.includes(page)?m.filter(n=>n!==page):[...m,page].sort((a,b)=>a-b);save(book);marks()};
+looks();
 (async()=>{
   try{const r=indexedDB.open('maktaba',1);r.onupgradeneeded=()=>r.result.createObjectStore('b',{keyPath:'id'});db=await req(r)}catch(e){}
   shelf();
