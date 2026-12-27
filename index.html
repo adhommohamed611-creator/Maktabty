@@ -69,6 +69,16 @@ h1{text-align:center;font-size:48px;text-shadow:0 0 24px #ffc86b99;margin:0}
 .spark{position:fixed;top:-20px;z-index:10;color:#ffc86b;pointer-events:none;animation:fall 2.4s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spark{display:none}}
+#tm{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg2:#fffdf8;--fg:#222;background:var(--bg2);color:var(--fg);animation:up .3s ease-out}
+#tm[data-t=sepia]{--bg2:#f3e7cf;--fg:#43321f}#tm[data-t=night]{--bg2:#121212;--fg:#d9d6cf}
+@keyframes up{from{opacity:0;transform:translateY(20px)}}
+.tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px}
+.tools button,.tools select{font:inherit;color:inherit;background:var(--bg2);border:1px solid #8887;border-radius:20px;padding:5px 12px}
+#txt{flex:1;overflow:auto;padding:8px 22px;max-width:680px;width:100%;margin:auto;user-select:text}
+#txt p{border-radius:6px;padding:2px 4px}#txt p.hl{background:#ffd54a66}#txt p.say{outline:2px solid #c9962e}
+#note{margin:0 12px;font:inherit;color:inherit;background:transparent;border:1px dashed #8889;border-radius:10px;padding:8px}
+#set{margin-bottom:14px}#set label{display:flex;justify-content:space-between;margin:8px 0}#set input{font:inherit;width:140px}
+button{transition:transform .15s}button:active{transform:scale(.94)}
 </style>
 </head>
 <body>
@@ -78,6 +88,7 @@ h1{text-align:center;font-size:48px;text-shadow:0 0 24px #ffc86b99;margin:0}
   <label class="add">أضف كتاب PDF<input id="file" type="file" accept="application/pdf" multiple hidden></label>
   <div id="badges" aria-label="الأوسمة"></div>
   <button id="rain">شغّل صوت المطر</button>
+  <details id="set"><summary>ملفي والإعدادات</summary><label>اسمي <input id="me"></label><label>هدفي اليومي (صفحات) <input id="gl" type="number" min="1"></label></details>
   <input id="q" type="search" placeholder="ابحث في كتبك" aria-label="بحث">
   <div id="msg" role="status"></div>
   <button id="cont" hidden></button>
@@ -90,9 +101,15 @@ h1{text-align:center;font-size:48px;text-shadow:0 0 24px #ffc86b99;margin:0}
   <div class="bar" id="bot">
     <div id="marks"></div>
     <input id="range" type="range" min="1" aria-label="انتقل لصفحة">
-    <div class="row"><button id="rain2">مطر</button><button id="mark">علامة</button><button id="paper"></button><button id="snd"></button></div>
+    <div class="row"><button id="rain2">مطر</button><button id="text">وضع النص</button><button id="mark">علامة</button><button id="paper"></button><button id="snd"></button></div>
     <div class="row"><button id="next">التالية</button><button id="out" aria-label="تصغير">−</button><button id="in" aria-label="تكبير">+</button><button id="prev">السابقة</button></div>
   </div>
+</section>
+<section id="tm" hidden>
+  <div class="tools"><button id="tx">رجوع للصفحة</button><button id="sm" aria-label="تصغير الخط">أ−</button><button id="bg" aria-label="تكبير الخط">أ+</button><button id="sp">المسافات</button><select id="ff" aria-label="الخط"><option value="Tajawal">تجوال</option><option value="Amiri">أميري</option><option value="serif">Serif</option></select><button id="th">الخلفية</button></div>
+  <div id="txt" dir="auto"></div>
+  <textarea id="note" rows="2" placeholder="ملاحظتك على الصفحة دي"></textarea>
+  <div class="tools"><button id="tn">التالية</button><button id="say">اسمع</button><button id="ask">انسخ واسأل Claude</button><button id="tp">السابقة</button></div>
 </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -350,7 +367,7 @@ $('range').oninput=e=>$('count').textContent=e.target.value+' / '+pdf.numPages;
 $('range').onchange=e=>go(+e.target.value);
 $('mark').onclick=()=>{const m=book.marks||[];book.marks=m.includes(page)?m.filter(n=>n!==page):[...m,page].sort((a,b)=>a-b);save(book);marks()};
 looks();
-const GOAL=20,day=o=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
+let GOAL=+get('goal')||20;const day=o=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 let log={};try{log=JSON.parse(get('log'))||{}}catch(e){}
 function stats(){
   badges();
@@ -360,6 +377,7 @@ function stats(){
   $('goalText').textContent=n>=GOAL?'برافو، حققت هدف النهارده':'فاضلك '+(GOAL-n)+' صفحة على هدف النهارده';
   $('streak').textContent=k?'أيام قراءة متواصلة: '+k:'ابدأ أول يوم ليك';
   $('hello').textContent=new Date().getHours()<12?'صباح القراءة':'مساء القراءة';
+  if(get('me'))$('hello').textContent+=' يا '+get('me');
 }
 function count(){log[day(0)]=(log[day(0)]||0)+1;put('log',JSON.stringify(log));if(log[day(0)]===GOAL)party()}
 const openBook=open;
@@ -372,6 +390,7 @@ open=async function(b){
 };
 function leave(){
   if($('reader').hidden)return;
+  hush();$('tm').hidden=true;
   if(reading)readMode(false);
   $('reader').hidden=true;$('lib').hidden=false;stats();shelf();
 }
@@ -411,6 +430,66 @@ function badges(){
   $('badges').replaceChildren(...[[1,'أول صفحة'],[50,'قارئ نشيط'],[200,'صديق الكتب'],[500,'دودة كتب'],[1000,'حكيم المكتبة']]
     .map(([n,t])=>el('span','badge'+(all<n?' off':''),all<n?t+' ('+n+')':'★ '+t)));
 }
+const opt=Object.assign({size:20,line:1.9,font:'Tajawal',t:'sepia'},JSON.parse(get('txt')||'{}'));
+let speaking=false;
+function style(){
+  $('txt').style.cssText=`font-size:${opt.size}px;line-height:${opt.line};font-family:${opt.font},serif`;
+  $('tm').dataset.t=opt.t;$('ff').value=opt.font;put('txt',JSON.stringify(opt));
+}
+async function fill(){
+  const n=page,items=(await(await pdf.getPage(n)).getTextContent()).items,ps=[''];let y;
+  for(const it of items){
+    if(it.str.trim()){
+      if(y!==undefined&&Math.abs(y-it.transform[5])>it.height*1.9)ps.push('');
+      y=it.transform[5];
+    }
+    ps[ps.length-1]+=it.str+(it.hasEOL?' ':'');
+  }
+  const hl=((book.hl||={})[n]||=[]),list=ps.filter(t=>t.trim());
+  $('txt').replaceChildren(...list.map((t,i)=>{
+    const e=el('p',hl.includes(i)?'hl':'',t);e.dir='auto';
+    e.onclick=()=>{const k=hl.indexOf(i);k<0?hl.push(i):hl.splice(k,1);e.classList.toggle('hl');save(book)};
+    return e;
+  }));
+  if(!list.length)$('txt').textContent='الصفحة دي صورة أو فاضية، فمفيش نص أعرضه أو أقراه.';
+  $('txt').scrollTop=0;$('note').value=(book.notes||={})[n]||'';
+}
+async function step(d){
+  const n=page+d;if(n<1||n>pdf.numPages)return false;
+  page=n;if(d>0)count();await show();await fill();return true;
+}
+function hush(){speaking=false;window.speechSynthesis?.cancel();$('say').textContent='اسمع'}
+function speak(i){
+  const e=$('txt').querySelectorAll('p')[i];
+  if(!speaking)return;
+  if(!e){step(1).then(ok=>ok&&$('txt').querySelector('p')?speak(0):hush());return}
+  const u=new SpeechSynthesisUtterance(e.textContent);u.lang=/[\u0600-\u06ff]/.test(e.textContent)?'ar-EG':'en-US';
+  e.classList.add('say');e.scrollIntoView({block:'center',behavior:'smooth'});
+  u.onend=()=>{e.classList.remove('say');speak(i+1)};u.onerror=hush;
+  speechSynthesis.speak(u);
+}
+$('text').onclick=async()=>{if(busy)return;$('tm').hidden=false;style();await fill()};
+$('tx').onclick=()=>{hush();$('tm').hidden=true};
+$('tn').onclick=()=>{hush();step(1)};$('tp').onclick=()=>{hush();step(-1)};
+$('sm').onclick=()=>{opt.size=Math.max(14,opt.size-2);style()};
+$('bg').onclick=()=>{opt.size=Math.min(36,opt.size+2);style()};
+$('sp').onclick=()=>{opt.line=opt.line>=2.4?1.5:opt.line+.3;style()};
+$('th').onclick=()=>{const k=['white','sepia','night'];opt.t=k[(k.indexOf(opt.t)+1)%3];style()};
+$('ff').onchange=e=>{opt.font=e.target.value;style()};
+$('note').oninput=e=>{book.notes[page]=e.target.value;save(book)};
+$('say').onclick=()=>{
+  if(speaking)return hush();
+  if(!window.speechSynthesis){$('say').textContent='الصوت مش مدعوم';return}
+  speaking=true;$('say').textContent='وقف';speak(0);
+};
+$('ask').onclick=async()=>{
+  try{await navigator.clipboard.writeText('اشرحلي النص ده ببساطة:\n'+$('txt').innerText);$('ask').textContent='اتنسخ، الصقه في Claude'}
+  catch(e){$('ask').textContent='النسخ مش متاح هنا'}
+  setTimeout(()=>$('ask').textContent='انسخ واسأل Claude',2500);
+};
+$('me').value=get('me')||'';$('gl').value=GOAL;
+$('me').onchange=e=>{put('me',e.target.value.trim());stats()};
+$('gl').onchange=e=>{GOAL=Math.max(1,+e.target.value||20);put('goal',GOAL);stats()};
 stats();
 (async()=>{
   try{const r=indexedDB.open('maktaba',1);r.onupgradeneeded=()=>r.result.createObjectStore('b',{keyPath:'id'});db=await req(r)}catch(e){}
