@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f5c4a">
+<meta name="theme-color" content="#2a1d12">
 <title>مكتبتي</title>
 <meta name="claude:search" content="قارئ كتب وملفات PDF للموبايل: تضيف ملفاتك فتظهر على رف مكتبة، وتقلّب صفحاتها بالسحب كأنه كتاب ورقي. يحفظ الصفحة التي وقفت عندها.">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
@@ -43,12 +43,41 @@ h1{font-size:40px;color:var(--ink)}
 #marks{display:flex;gap:6px;overflow-x:auto}
 [data-paper=sepia] #cv{filter:sepia(.5) brightness(.97)}
 [data-paper=night] #cv{filter:invert(.9) hue-rotate(180deg)}
+body{background:radial-gradient(90% 45% at 50% 0,#6b4a24 0,#2a1d12 45%,#120c08 100%) fixed;--ink:#f6e7c8;color:var(--ink)}
+#lib{height:100%;overflow:auto}
+h1{text-align:center;font-size:48px;text-shadow:0 0 24px #ffc86b99;margin:0}
+.sub{text-align:center;opacity:.75;margin:0 0 14px}
+#goal{display:flex;align-items:center;gap:14px;padding:14px;margin-bottom:14px;border-radius:18px;background:#ffffff12;border:1px solid #d9b36c55}
+#ring{flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffc86b var(--p,0%),#fff2 0)}
+#ring b{width:54px;height:54px;border-radius:50%;background:#2a1d12;display:grid;place-items:center;font-size:20px}
+.add{display:block;text-align:center;background:linear-gradient(135deg,#f0cf8a,#b8862f);color:#2a1d12}
+#cont{background:linear-gradient(120deg,#6e2431,#3a1219);border:1px solid #d9b36c66}
+.slot{border-bottom:0;background:linear-gradient(#a8723f,#5a3418) bottom 58px/100% 12px no-repeat;padding-top:26px}
+.book{width:92px;height:136px;margin-bottom:12px;transform:perspective(500px) rotateY(-16deg);box-shadow:-5px 0 0 #efe6d0,-7px 0 0 #0006,-14px 10px 16px #000a;transition:transform .25s}
+.book:active{transform:perspective(500px) rotateY(0) translateY(-10px) scale(1.05)}
+.name{margin-top:6px}
+#opening{position:fixed;inset:0;z-index:9;display:grid;place-items:center;perspective:1400px;background:#120c08ee;transition:opacity .35s}
+#opening>div{position:relative;width:64vw;max-width:300px;aspect-ratio:2/3;background:#fffdf6;border-radius:8px;animation:grow .5s ease-out}
+#opening i{position:absolute;inset:0;border-radius:8px;background:#6e2431 center/cover;transform-origin:right;backface-visibility:hidden;animation:swing .9s .45s ease-in forwards}
+@keyframes grow{from{transform:scale(.35);opacity:0}}
+@keyframes swing{to{transform:rotateY(115deg)}}
+@media(prefers-reduced-motion:reduce){#opening{display:none}}
+#badges{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}
+.badge{flex:none;padding:8px 12px;border-radius:20px;border:1px solid #d9b36c;font-size:13px;background:#d9b36c33}
+.badge.off{opacity:.4;background:none}
+#rain{width:100%;margin-top:10px;border-radius:30px}
+.spark{position:fixed;top:-20px;z-index:10;color:#ffc86b;pointer-events:none;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spark{display:none}}
 </style>
 </head>
 <body>
 <main id="lib">
-  <h1>مكتبتي</h1>
+  <h1>مكتبتي</h1><p class="sub" id="hello"></p>
+  <div id="goal"><div id="ring"><b id="today">0</b></div><div><strong id="goalText"></strong><div id="streak"></div></div></div>
   <label class="add">أضف كتاب PDF<input id="file" type="file" accept="application/pdf" multiple hidden></label>
+  <div id="badges" aria-label="الأوسمة"></div>
+  <button id="rain">شغّل صوت المطر</button>
   <input id="q" type="search" placeholder="ابحث في كتبك" aria-label="بحث">
   <div id="msg" role="status"></div>
   <button id="cont" hidden></button>
@@ -61,7 +90,7 @@ h1{font-size:40px;color:var(--ink)}
   <div class="bar" id="bot">
     <div id="marks"></div>
     <input id="range" type="range" min="1" aria-label="انتقل لصفحة">
-    <div class="row"><button id="mark">علامة</button><button id="paper"></button><button id="snd"></button></div>
+    <div class="row"><button id="rain2">مطر</button><button id="mark">علامة</button><button id="paper"></button><button id="snd"></button></div>
     <div class="row"><button id="next">التالية</button><button id="out" aria-label="تصغير">−</button><button id="in" aria-label="تكبير">+</button><button id="prev">السابقة</button></div>
   </div>
 </section>
@@ -227,7 +256,7 @@ function finish(f,done){
     const a=Math.min(1,(now-start)/ms),e=a<.5?2*a*a:1-2*(1-a)*(1-a);
     t=from+(end-from)*e;draw(f.top,f.under,t,f.cy,f.dy||(f.cy?-H:H)*.15);
     if(a<1){requestAnimationFrame(tick);return}
-    if(done){page+=f.step;rustle()}
+    if(done){page+=f.step;rustle();if(f.step>0)count()}
     await show();flip=null;busy=false;
   };
   requestAnimationFrame(tick);
@@ -321,6 +350,68 @@ $('range').oninput=e=>$('count').textContent=e.target.value+' / '+pdf.numPages;
 $('range').onchange=e=>go(+e.target.value);
 $('mark').onclick=()=>{const m=book.marks||[];book.marks=m.includes(page)?m.filter(n=>n!==page):[...m,page].sort((a,b)=>a-b);save(book);marks()};
 looks();
+const GOAL=20,day=o=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
+let log={};try{log=JSON.parse(get('log'))||{}}catch(e){}
+function stats(){
+  badges();
+  const n=log[day(0)]||0;let k=0;
+  while(log[day(k+(n?0:1))])k++;
+  $('today').textContent=n;$('ring').style.setProperty('--p',Math.min(100,n/GOAL*100)+'%');
+  $('goalText').textContent=n>=GOAL?'برافو، حققت هدف النهارده':'فاضلك '+(GOAL-n)+' صفحة على هدف النهارده';
+  $('streak').textContent=k?'أيام قراءة متواصلة: '+k:'ابدأ أول يوم ليك';
+  $('hello').textContent=new Date().getHours()<12?'صباح القراءة':'مساء القراءة';
+}
+function count(){log[day(0)]=(log[day(0)]||0)+1;put('log',JSON.stringify(log));if(log[day(0)]===GOAL)party()}
+const openBook=open;
+open=async function(b){
+  const o=el('div'),box=el('div'),c=el('i');o.id='opening';
+  if(b.cover)c.style.backgroundImage=`url(${b.cover})`;
+  box.append(c);o.append(box);document.body.append(o);
+  try{await Promise.all([openBook(b),new Promise(r=>setTimeout(r,1300))])}
+  finally{o.style.opacity=0;setTimeout(()=>o.remove(),350)}
+};
+function leave(){
+  if($('reader').hidden)return;
+  if(reading)readMode(false);
+  $('reader').hidden=true;$('lib').hidden=false;stats();shelf();
+}
+$('close').onclick=()=>history.back();
+addEventListener('popstate',leave);
+const openAnimated=open;
+open=async function(b){
+  if(history.state!=='book')history.pushState('book','');
+  await openAnimated(b);
+  if(history.state!=='book')leave();
+  else if($('reader').hidden)history.back();
+};
+if(history.state==='book')history.replaceState(null,'');
+let rain;
+function toggleRain(){
+  try{
+    if(rain){rain.close();rain=null}
+    else{
+      rain=new AudioContext();
+      const n=rain.sampleRate*4,b=rain.createBuffer(1,n,rain.sampleRate),d=b.getChannelData(0);
+      for(let i=0,l=0;i<n;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=l*.9+w*.03+(Math.random()<.0004?w*.3:0)}
+      const src=rain.createBufferSource();src.buffer=b;src.loop=true;src.connect(rain.destination);src.start();
+    }
+  }catch(e){rain=null}
+  $('rain').textContent=rain?'اقفل صوت المطر':'شغّل صوت المطر';
+  $('rain2').textContent=rain?'وقف المطر':'مطر';
+}
+$('rain').onclick=$('rain2').onclick=toggleRain;
+function party(){
+  for(let i=0;i<30;i++){
+    const e=el('span','spark','✦');e.style.left=Math.random()*100+'%';e.style.animationDelay=Math.random()+'s';
+    e.style.fontSize=12+Math.random()*18+'px';document.body.append(e);setTimeout(()=>e.remove(),3600);
+  }
+}
+function badges(){
+  const all=Object.values(log).reduce((a,n)=>a+n,0);
+  $('badges').replaceChildren(...[[1,'أول صفحة'],[50,'قارئ نشيط'],[200,'صديق الكتب'],[500,'دودة كتب'],[1000,'حكيم المكتبة']]
+    .map(([n,t])=>el('span','badge'+(all<n?' off':''),all<n?t+' ('+n+')':'★ '+t)));
+}
+stats();
 (async()=>{
   try{const r=indexedDB.open('maktaba',1);r.onupgradeneeded=()=>r.result.createObjectStore('b',{keyPath:'id'});db=await req(r)}catch(e){}
   shelf();
