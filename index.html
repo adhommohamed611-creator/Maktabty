@@ -170,6 +170,17 @@ h1{font-size:14px!important}.sub{font-size:22px!important}
 #week{display:flex;gap:8px;align-items:flex-end;height:110px;width:100%}#week div{flex:1;text-align:center;font-size:11px}#week i{display:block;border-radius:8px;background:var(--grad);transition:height .8s}
 #reader:not([hidden])~#nav{display:none}
 </style>
+<style>
+*{-webkit-tap-highlight-color:transparent}body{overscroll-behavior:none;user-select:none}#txt{user-select:text}
+#lib{overscroll-behavior:contain}#gear{display:none}
+#nav button{display:flex;flex-direction:column;align-items:center;gap:3px}
+#nav button::before{content:"";width:24px;height:24px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#lib[data-tab]>*{animation:up .3s}
+#nav [data-k=home]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 11l8-7 8 7v9h-5v-6H9v6H4z'/%3E%3C/svg%3E")}
+#nav [data-k=lib]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 15'/%3E%3C/svg%3E")}
+#nav [data-k=stats]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 20v-7M12 20V5M19 20v-11'/%3E%3C/svg%3E")}
+#nav [data-k=cfg]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'/%3E%3C/svg%3E")}
+</style>
 </head>
 <body>
 <main id="lib">
@@ -583,7 +594,7 @@ $('ask').onclick=async()=>{
 const names={neon:'نيون',ocean:'محيط',sunset:'غروب',forest:'غابة',rose:'وردي',light:'فاتح',classic:'مكتبة كلاسيك',night:'ليلي'};
 const colors={neon:'#6c3bff,#ff3d8b',ocean:'#2563eb,#0d9488',sunset:'#c0264f,#ea580c',forest:'#047857,#4d7c0f',rose:'#be185d,#7c3aed',light:'#4338ca,#0e7490',classic:'#8a5a32,#3f141c',night:'#1c2140,#000'};
 function theme(k){
-  if(!names[k])k='neon';if(k==='night'&&document.body.dataset.themeName){paper='night';put('paper',paper);looks()}document.body.dataset.themeName=k;put('theme',k);
+  if(!names[k])k='neon';if(k==='night'&&document.body.dataset.themeName){paper='night';put('paper',paper);looks()}document.body.dataset.themeName=k;put('theme',k);document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.body).getPropertyValue('--bg').trim());
   $('themes').replaceChildren(...Object.keys(names).map(n=>{const b=el('button','',names[n]);b.style.background=`linear-gradient(125deg,${colors[n]})`;b.setAttribute('aria-pressed',n===k);b.onclick=()=>theme(n);return b}));
 }
 theme(get('theme'));
@@ -623,7 +634,7 @@ const nav=make('nav');
 const tabs={home:'الرئيسية',lib:'المكتبة',stats:'إحصائياتي'};
 function tab(k){lib.dataset.tab=k;lib.scrollTop=0;[...nav.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
 for(const k in tabs){const b=el('button','',tabs[k]);b.dataset.k=k;b.onclick=()=>tab(k);nav.append(b)}
-const st=el('button','','الإعدادات');st.onclick=()=>$('gear').click();nav.append(st);
+const st=el('button','','الإعدادات');st.dataset.k='cfg';st.onclick=()=>$('gear').click();nav.append(st);
 document.body.append(nav);tab('home');
 new MutationObserver(()=>nav.hidden=!$('reader').hidden).observe($('reader'),{attributes:true});
 let f='all';
@@ -651,7 +662,7 @@ shelf=async function(){
   list=list.concat(mem.filter(m=>!list.some(b=>b.id===m.id))).sort((a,b)=>(b.last||b.id)-(a.last||a.id));
   const recent=list.find(b=>b.last);
   $('cont').hidden=!recent;if(recent)fill($('cont'),'كمّل قراءة',recent);
-  pick.hidden=!list.length;if(list.length)fill(pick,'كتاب اليوم',list[Math.floor(Date.now()/864e5)%list.length]);
+  const others=list.filter(b=>b!==recent);pick.hidden=!others.length;if(others.length)fill(pick,'كتاب اليوم',others[Math.floor(Date.now()/864e5)%others.length]);
   const q=$('q').value.trim().toLowerCase();
   const test={all:()=>1,now:b=>b.last&&pct(b)<100,done:b=>pct(b)===100,want:b=>b.want,fav:b=>b.fav};
   const found=list.filter(b=>test[f](b)&&(b.name+' '+(b.author||'')).toLowerCase().includes(q));
