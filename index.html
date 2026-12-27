@@ -181,6 +181,18 @@ h1{font-size:14px!important}.sub{font-size:22px!important}
 #nav [data-k=stats]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 20v-7M12 20V5M19 20v-11'/%3E%3C/svg%3E")}
 #nav [data-k=cfg]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'/%3E%3C/svg%3E")}
 </style>
+<style>
+[data-theme-name=calm]{--bg:#f5f1e8;--card:#fffdf8;--ink:#2e2a24;--acc:#a9502f;--on:#fff;--grad:linear-gradient(125deg,#8f4327,#b06038)}
+#lib h1{display:none}
+#hello{text-align:center!important;font:700 30px/1.7 Amiri,serif!important;padding-top:6px}
+#hello::before{content:"📖";display:block;font-size:40px;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-7px) rotate(-6deg)}}
+#quick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#quick button{border:1px solid #8884;border-radius:30px;background:var(--card);font-size:14px;animation:up .5s both}
+#quick button:nth-child(2){animation-delay:.1s}#quick button:nth-child(3){animation-delay:.2s}
+#lib:not([data-tab=home]) #quick{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}#opening{display:none}}
+</style>
 </head>
 <body>
 <main id="lib">
@@ -443,7 +455,7 @@ $('dir').onclick=()=>{if(!busy){rtl=!rtl;show()}};
 $('close').onclick=()=>{if(!busy){$('reader').hidden=true;$('lib').hidden=false;shelf()}};
 addEventListener('resize',()=>{if(!$('reader').hidden&&!busy){size();cache={};show()}});
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const papers={white:'ورق أبيض',sepia:'ورق دافي',night:'ليلي'};
+const papers={white:'ورق أبيض',sepia:'ورق دافي',night:'ليلي',calm:'هادي كريمي'};
 let paper=papers[get('paper')]?get('paper'):'white',sound=get('snd')!=='0',ac;
 function looks(){document.documentElement.dataset.paper=paper;$('paper').textContent=papers[paper];$('snd').textContent=sound?'الصوت شغال':'صامت'}
 $('paper').onclick=()=>{const k=Object.keys(papers);paper=k[(k.indexOf(paper)+1)%3];put('paper',paper);looks()};
@@ -592,7 +604,7 @@ $('ask').onclick=async()=>{
   setTimeout(()=>$('ask').textContent='انسخ واسأل Claude',2500);
 };
 const names={neon:'نيون',ocean:'محيط',sunset:'غروب',forest:'غابة',rose:'وردي',light:'فاتح',classic:'مكتبة كلاسيك',night:'ليلي'};
-const colors={neon:'#6c3bff,#ff3d8b',ocean:'#2563eb,#0d9488',sunset:'#c0264f,#ea580c',forest:'#047857,#4d7c0f',rose:'#be185d,#7c3aed',light:'#4338ca,#0e7490',classic:'#8a5a32,#3f141c',night:'#1c2140,#000'};
+const colors={neon:'#6c3bff,#ff3d8b',ocean:'#2563eb,#0d9488',sunset:'#c0264f,#ea580c',forest:'#047857,#4d7c0f',rose:'#be185d,#7c3aed',light:'#4338ca,#0e7490',classic:'#8a5a32,#3f141c',night:'#1c2140,#000',calm:'#8f4327,#b06038'};
 function theme(k){
   if(!names[k])k='neon';if(k==='night'&&document.body.dataset.themeName){paper='night';put('paper',paper);looks()}document.body.dataset.themeName=k;put('theme',k);document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.body).getPropertyValue('--bg').trim());
   $('themes').replaceChildren(...Object.keys(names).map(n=>{const b=el('button','',names[n]);b.style.background=`linear-gradient(125deg,${colors[n]})`;b.setAttribute('aria-pressed',n===k);b.onclick=()=>theme(n);return b}));
@@ -692,6 +704,27 @@ shelf=async function(){
 };
 $('q').oninput=()=>shelf();
 shelf();
+}
+</script>
+<script>
+{
+const q=el('div','');q.id='quick';
+const add=(t,f)=>{const b=el('button','',t);b.onclick=f;q.append(b)};
+const all=async()=>{let l=[];try{if(db)l=await req(store('readonly').getAll())}catch(e){}return l.concat(mem)};
+add('✨ كمّل من مكاني',async()=>{const b=(await all()).filter(b=>b.last).sort((a,b)=>b.last-a.last)[0];b?open(b):$('file').click()});
+add('🎲 اختارلي كتاب',async()=>{const l=await all();l.length?open(l[Math.floor(Math.random()*l.length)]):$('file').click()});
+add('➕ كتاب جديد',()=>$('file').click());
+$('hello').after(q);
+}
+</script>
+<script>
+{
+const w=['وخيرُ جليسٍ في الزمانِ كتابُ — المتنبي','من جدّ وجد، ومن زرع حصد.','العلم في الصغر كالنقش على الحجر.','الصبر مفتاح الفرج.','قيمة كل امرئ ما يحسنه — يُنسب للإمام علي','اطلبوا العلم من المهد إلى اللحد.','خير الكلام ما قلّ ودلّ.','في التأني السلامة، وفي العجلة الندامة.','لكل مجتهد نصيب.','الوقت كالسيف، إن لم تقطعه قطعك.','رأس الحكمة مخافة الله.','من طلب العلا سهر الليالي.','القناعة كنز لا يفنى.','اتق شر من أحسنت إليه.','لا تؤجل عمل اليوم إلى الغد.','الجار قبل الدار.','رُبّ أخ لك لم تلده أمك.','إذا كان الكلام من فضة فالسكوت من ذهب.','من سار على الدرب وصل.','العقل السليم في الجسم السليم.','على قدر أهل العزم تأتي العزائمُ — المتنبي','ما كل ما يتمنى المرء يدركه — المتنبي','من حفر حفرة لأخيه وقع فيها.','أول الغيث قطرة.','الإنسان عدو ما يجهل.','وإذا كانت النفوس كبارًا، تعبت في مرادها الأجسامُ — المتنبي',...'الكتاب صديق لا يخون.|العلم نور والجهل ظلام.|من عرف نفسه عرف قدره.|الحياء زينة.|الصديق وقت الضيق.|الكلمة الطيبة صدقة.|إن غدًا لناظره قريب.|لا دخان بلا نار.|درهم وقاية خير من قنطار علاج.|يد واحدة لا تصفق.|من تأنى نال ما تمنى.|خير الأمور أوسطها.|التكرار يعلم الشطار.|اعقلها وتوكل.|من شبّ على شيء شاب عليه.|كل إناء بما فيه ينضح.|المرء بأصغريه: قلبه ولسانه.|لسانك حصانك إن صنته صانك.|من صبر ظفر.|الأعمال بخواتيمها.|رب رمية من غير رام.|لكل جواد كبوة.|لكل عالم هفوة.|من قلّ كلامه قلّ خطؤه.|الاتحاد قوة.|الأدب خير من الذهب.|من زار وخفف.|عند الامتحان يكرم المرء أو يهان.|ليس كل ما يلمع ذهبًا.|الطمع يقل ما جمع.|من راقب الناس مات همًا.|إذا تم العقل نقص الكلام.|المشورة عين الهداية.|من استشار الرجال شاركهم عقولهم.|رأس مالك وقتك.|الفرصة تمر مر السحاب.|من لم يذق مر التعلم ساعة، تجرع ذل الجهل طول حياته — يُنسب للشافعي|ما حكّ جلدك مثل ظفرك.|أعط الخباز خبزه.|الغائب حجته معه.|البعيد عن العين بعيد عن القلب.|القرش الأبيض ينفع في اليوم الأسود.|على قد لحافك مد رجليك.|اللي ما يعرفش يقول عدس.|امشِ سنة ولا تعدي قنا.|في الحركة بركة.|إتقان العمل عبادة وأمانة.|الكتب بساتين العقلاء.|اقرأ لتفهم، لا لتنهي الصفحة.|صفحة اليوم خير من كتاب مؤجل.'.split('|')];
+const own=()=>(get('mine')||'').split('\n').filter(t=>t.trim());
+const show=()=>{const l=[...own(),...w];$('quote').textContent=l[Math.floor(Date.now()/36e5)%l.length]};
+const box=el('textarea');box.rows=3;box.value=get('mine')||'';box.placeholder='ضيف حكمك إنت، كل حكمة في سطر';box.style.cssText='width:100%;margin-top:10px;font:inherit';
+box.onchange=()=>{put('mine',box.value);show()};$('set').append(box);
+show();setInterval(show,30000);document.addEventListener('visibilitychange',show);
 }
 </script>
 </body>
