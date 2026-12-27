@@ -146,6 +146,30 @@ body[data-theme-name=classic]{background:radial-gradient(90% 40% at 50% 0,#ffc86
 #in{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M16 16l5 5M8 11h6M11 8v6'/%3E%3C/svg%3E")}
 #out{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M16 16l5 5M8 11h6'/%3E%3C/svg%3E")}
 </style>
+<style>
+@property --p{syntax:'<percentage>';inherits:true;initial-value:0%}
+#lib{padding:14px 18px 170px;gap:14px;max-width:560px}#lib>*{order:0!important;margin:0!important}
+#lib[data-tab=home]>:is(.tl,.ts),#lib[data-tab=lib]>:is(.th,.ts),#lib[data-tab=stats]>:is(.th,.tl){display:none!important}
+h1{font-size:14px!important}.sub{font-size:22px!important}
+#gear{font-size:0;width:40px;height:40px;padding:0;top:calc(18px + env(safe-area-inset-top,0px))}#gear::before{content:"⚙";font-size:20px}
+#goal{padding:16px!important;border-radius:24px!important;font-size:14px!important}
+#ring{width:64px!important;height:64px!important;transition:--p 1s ease}
+.card{display:flex;gap:14px;align-items:center;text-align:start;width:100%;padding:14px!important;border:1px solid #8883!important;border-radius:22px!important;background:var(--card)!important;color:var(--ink)!important;animation:up .5s both}
+.thumb{flex:none;width:58px;height:86px;border-radius:10px;background:var(--grad) center/cover;box-shadow:0 6px 14px #0006}
+.card>div:last-child{flex:1;min-width:0}.card small{color:var(--acc)}.card strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#quote{font-family:Amiri,serif;font-size:19px;line-height:1.9;text-align:center;padding:6px 12px}
+#q{border-radius:16px!important;border:1px solid #8883!important}
+#chips{overflow-x:auto;scrollbar-width:none}#chips button{flex:none;font-size:13px;padding:6px 14px}
+.slot{position:relative;align-items:stretch!important}.name{text-align:start;margin-top:10px}
+.meta{display:flex;justify-content:space-between;font-size:12px;opacity:.7;gap:6px;white-space:nowrap;overflow:hidden}
+.fav,.more{position:absolute;top:16px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#0009;color:#fff}.fav{right:18px}.more{left:18px}
+.menu{display:grid;gap:6px;margin-top:8px}.menu :is(button,input){font:inherit;font-size:13px}.menu input{width:100%}
+.add{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;left:18px!important;transform:none!important;width:58px;height:58px;border-radius:50%!important;padding:0!important;font-size:0;line-height:58px}.add::before{content:"+";font-size:32px}
+#nav{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-around;padding:8px;border-radius:26px;background:var(--card);border:1px solid #8883;box-shadow:0 10px 30px #0007;max-width:540px;margin:auto}
+#nav button{border:0;font-size:12px;border-radius:18px;padding:8px 14px}#nav [aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:700}
+#week{display:flex;gap:8px;align-items:flex-end;height:110px;width:100%}#week div{flex:1;text-align:center;font-size:11px}#week i{display:block;border-radius:8px;background:var(--grad);transition:height .8s}
+#reader:not([hidden])~#nav{display:none}
+</style>
 </head>
 <body>
 <main id="lib">
@@ -583,5 +607,81 @@ stats();
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>
+{
+const lib=$('lib');
+$('goal').classList.add('th');$('cont').classList.add('card','th');$('cont').style.display='';
+const make=(id,cls)=>{const e=el('div',cls);e.id=id;return e};
+const quote=make('quote','th'),pick=el('button','card th'),week=el('div','card ts'),sum=el('div','card ts');
+const bars=make('week');week.append(bars);
+const lines=['وخيرُ جليسٍ في الزمانِ كتابُ — المتنبي','صفحة كل يوم تصنع قارئًا.','اقرأ على مهلك، فالكتاب لا يستعجلك.','كل كتاب تفتحه باب جديد.','القليل الدائم خير من الكثير المنقطع.'];
+quote.textContent=lines[new Date().getDate()%lines.length];
+$('goal').after($('cont'),quote,pick);
+['q','chips','shelf'].forEach(i=>$(i).classList.add('tl'));
+$('badges').before(week,sum);$('badges').classList.add('ts');$('rain').classList.add('ts');
+const nav=make('nav');
+const tabs={home:'الرئيسية',lib:'المكتبة',stats:'إحصائياتي'};
+function tab(k){lib.dataset.tab=k;lib.scrollTop=0;[...nav.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
+for(const k in tabs){const b=el('button','',tabs[k]);b.dataset.k=k;b.onclick=()=>tab(k);nav.append(b)}
+const st=el('button','','الإعدادات');st.onclick=()=>$('gear').click();nav.append(st);
+document.body.append(nav);tab('home');
+new MutationObserver(()=>nav.hidden=!$('reader').hidden).observe($('reader'),{attributes:true});
+let f='all';
+const fl={all:'الكل',now:'بقرأه',done:'خلصته',want:'عايز أقراه',fav:'المفضلة'};
+$('chips').replaceChildren(...Object.keys(fl).map(k=>{const b=el('button','',fl[k]);b.setAttribute('aria-pressed',k===f);b.onclick=()=>{f=k;[...$('chips').children].forEach(x=>x.setAttribute('aria-pressed',x===b));shelf()};return b}));
+const pct=b=>b.last&&b.total?Math.round(b.page/b.total*100):0;
+const paint=(e,b)=>{if(b.cover)e.style.backgroundImage=`url(${b.cover})`};
+function fill(card,label,b){
+  const t=el('div','thumb'),d=el('div'),p=el('progress','prog');paint(t,b);p.max=100;p.value=pct(b);
+  d.append(el('small','',label),el('strong','',b.name),el('div','meta',(b.author||'')+' '+pct(b)+'%'),p);
+  card.replaceChildren(t,d);card.onclick=()=>open(b);
+}
+async function meta(b){
+  if(b.cover===undefined)await cover(b);
+  if(b.author===undefined){
+    try{const d=await pdfjsLib.getDocument({data:await b.file.arrayBuffer(),isEvalSupported:false}).promise;b.author=(await d.getMetadata()).info.Author||'';d.destroy()}catch(e){b.author=''}
+    await save(b);return true;
+  }
+}
+let job=0,loading=false;
+shelf=async function(){
+  const id=++job;let list=[];
+  try{if(db)list=await req(store('readonly').getAll())}catch(e){}
+  if(id!==job)return;
+  list=list.concat(mem.filter(m=>!list.some(b=>b.id===m.id))).sort((a,b)=>(b.last||b.id)-(a.last||a.id));
+  const recent=list.find(b=>b.last);
+  $('cont').hidden=!recent;if(recent)fill($('cont'),'كمّل قراءة',recent);
+  pick.hidden=!list.length;if(list.length)fill(pick,'كتاب اليوم',list[Math.floor(Date.now()/864e5)%list.length]);
+  const q=$('q').value.trim().toLowerCase();
+  const test={all:()=>1,now:b=>b.last&&pct(b)<100,done:b=>pct(b)===100,want:b=>b.want,fav:b=>b.fav};
+  const found=list.filter(b=>test[f](b)&&(b.name+' '+(b.author||'')).toLowerCase().includes(q));
+  $('shelf').textContent=found.length?'':'مفيش كتب هنا لسه.';
+  for(const b of found){
+    const s=el('div','slot'),c=el('button','book',b.cover?'':b.name),p=el('progress','prog'),m=el('div','meta');
+    c.style.background='var(--grad) center/cover';paint(c,b);c.setAttribute('aria-label',b.name);c.onclick=()=>open(b);
+    p.max=100;p.value=pct(b);m.append(el('span','',b.author||'مؤلف غير معروف'),el('span','',pct(b)+'%'));
+    const fav=el('button','fav',b.fav?'♥':'♡'),more=el('button','more','⋯'),menu=el('div','menu');menu.hidden=true;
+    fav.setAttribute('aria-label','المفضلة');more.setAttribute('aria-label','خيارات');
+    fav.onclick=async()=>{b.fav=!b.fav;await save(b);shelf()};more.onclick=()=>menu.hidden=!menu.hidden;
+    const field=(k,h)=>{const i=el('input');i.value=b[k]||'';i.placeholder=h;i.onchange=async()=>{b[k]=i.value.trim()||(k==='name'?b.name:'');await save(b);shelf()};return i};
+    const w=el('button','',b.want?'شيله من عايز أقراه':'عايز أقراه'),x=el('button','','حذف');
+    w.onclick=async()=>{b.want=!b.want;await save(b);shelf()};
+    x.onclick=async()=>{
+      if(x.textContent==='حذف'){x.textContent='اضغط للتأكيد';return}
+      mem=mem.filter(y=>y.id!==b.id);try{if(db)await req(store('readwrite').delete(b.id))}catch(e){}shelf();
+    };
+    menu.append(field('name','اسم الكتاب'),field('author','المؤلف'),w,x);
+    s.append(c,fav,more,el('div','name',b.name),m,p,menu);$('shelf').append(s);
+  }
+  const days=[6,5,4,3,2,1,0].map(o=>[new Date(Date.now()-o*864e5).toLocaleDateString('ar-EG',{weekday:'narrow'}),log[day(o)]||0]);
+  const max=Math.max(1,...days.map(d=>d[1]));
+  bars.replaceChildren(...days.map(([n,v])=>{const d=el('div'),i=el('i');i.style.height=4+v/max*70+'px';d.append(v||'',i,n);return d}));
+  sum.textContent='إجمالي الصفحات: '+Object.values(log).reduce((a,n)=>a+n,0)+' · كتب خلصتها: '+list.filter(b=>pct(b)===100).length;
+  if(!loading){loading=true;let changed=false;for(const b of list)if(await meta(b))changed=true;loading=false;if(changed)shelf()}
+};
+$('q').oninput=()=>shelf();
+shelf();
+}
+</script>
 </body>
 </html>
