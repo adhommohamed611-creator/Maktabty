@@ -193,6 +193,41 @@ h1{font-size:14px!important}.sub{font-size:22px!important}
 #lib:not([data-tab=home]) #quick{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#opening{display:none}}
 </style>
+<style>
+.b3{width:100%;aspect-ratio:2/3;perspective:900px;touch-action:pan-y;margin:6px 0}
+.bx{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(-28deg)}
+#lib .b3 .book{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0!important;border-radius:3px!important;transform:translateZ(13px)!important;box-shadow:none!important;backface-visibility:hidden}
+.bx>span,.bx>i{position:absolute;top:0;bottom:0;backface-visibility:hidden}
+.bx .spine{right:-13px;width:26px;transform:rotateY(90deg);background:var(--grad);color:#fff;font:700 12px/26px Tajawal,sans-serif;writing-mode:vertical-rl;text-align:center;white-space:nowrap;overflow:hidden}
+.bx .pages{left:-13px;width:26px;transform:rotateY(-90deg);background:repeating-linear-gradient(90deg,#fbf5e6 0 2px,#cfc4aa 2px 3px)}
+.bx .rear{left:0;right:0;transform:rotateY(180deg) translateZ(13px);background:var(--grad)}
+.fav,.more{z-index:2}
+#shelf h3{grid-column:1/-1;margin:8px 0 0;font:700 22px Amiri,serif;border-bottom:2px solid var(--acc,#d9b36c)}
+#hero{width:170px;margin:4px auto}
+#lib:not([data-tab=home]) #hero{display:none}
+</style>
+<style>
+#lib #shelf{display:block}
+#shelf details{margin-bottom:10px;border:1px solid #8884;border-radius:18px;background:var(--card);padding:0 12px}
+#shelf summary{display:flex;justify-content:space-between;align-items:center;padding:16px 4px;font:700 20px Amiri,serif;cursor:pointer;list-style:none}
+#shelf summary::after{content:"▾";color:var(--acc);transition:transform .25s}
+#shelf details[open] summary::after{transform:rotate(180deg)}
+.group{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;padding-bottom:14px;animation:up .3s}
+</style>
+<style>
+#lib #shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px}
+.auth{display:flex;flex-direction:column;align-items:center;gap:6px;border:0!important;padding:0!important;font-size:14px;animation:up .4s both}
+.face2{width:92px;height:92px;border-radius:50%;background:var(--grad) center/cover;display:grid;place-items:center;color:#fff;font:700 34px Amiri,serif;border:3px solid var(--acc,#d9b36c);box-shadow:0 8px 18px #0006}
+.auth small{opacity:.6}
+#author{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--bg);color:var(--ink);padding:calc(16px + env(safe-area-inset-top,0px)) 16px 30px;animation:up .3s;text-align:center}
+#reader:not([hidden])~#author{display:none}
+#author>.back{float:right;border:0;border-radius:30px;background:var(--card)}
+#author .face2{width:130px;height:130px;margin:40px auto 8px;font-size:48px}
+#author h2{font:700 28px Amiri,serif;margin:4px}
+#author label{display:inline-block;border:1px solid #8886;border-radius:30px;padding:6px 16px;font-size:13px;margin-bottom:18px}
+#author .group{text-align:start}
+#author .b3 .book{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0!important;border-radius:3px!important;transform:translateZ(13px)!important;box-shadow:none!important;backface-visibility:hidden}
+</style>
 </head>
 <body>
 <main id="lib">
@@ -666,21 +701,57 @@ async function meta(b){
     await save(b);return true;
   }
 }
+const book3d=(front,b)=>{
+  const w=el('div','b3'),x=el('div','bx');let r=-28,sx,from,moved=false;
+  x.append(front,el('span','spine',b.name),el('i','pages'),el('i','rear'));w.append(x);
+  w.onpointerdown=e=>{sx=e.clientX;from=r;moved=false};
+  w.onpointermove=e=>{
+    if(sx===undefined)return;const d=e.clientX-sx;
+    if(Math.abs(d)>8){moved=true;w.setPointerCapture(e.pointerId)}
+    if(moved){r=from+d*1.4;x.style.transition='none';x.style.transform=`rotateY(${r}deg)`}
+  };
+  w.onpointerup=w.onpointercancel=()=>sx=undefined;
+  w.addEventListener('click',e=>{if(moved){e.stopPropagation();moved=false}},true);
+  return w;
+};
+const hero=el('div','');hero.id='hero';$('cont').before(hero);
 let job=0,loading=false;
+const opened=new Set();
+const page3=el('section');page3.id='author';page3.hidden=true;document.body.append(page3);
+let authors=new Map(),current;
+const face=name=>{const f=el('div','face2'),img=get('au:'+name);if(img)f.style.backgroundImage=`url(${img})`;else f.textContent=name.trim()[0];return f};
+function drawAuthor(){
+  const back=el('button','back','→ رجوع'),lab=el('label','','صورة الكاتب'),inp=el('input'),grid=el('div','group'),name=current;
+  back.onclick=()=>history.back();inp.type='file';inp.accept='image/*';inp.hidden=true;lab.append(inp);
+  inp.onchange=async()=>{
+    try{
+      const im=await createImageBitmap(inp.files[0]),m=Math.min(im.width,im.height),c=el('canvas');c.width=c.height=240;
+      c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,240,240);
+      put('au:'+name,c.toDataURL('image/jpeg',.8));shelf();
+    }catch(e){lab.firstChild.textContent='الصورة ما اتفتحتش'}
+  };
+  grid.append(...(authors.get(name)||[]));
+  page3.replaceChildren(back,face(name),el('h2','',name),lab,grid);
+}
+addEventListener('popstate',()=>{if(history.state==='author')page3.hidden=false;else if(history.state!=='book')page3.hidden=true});
+if(history.state==='author')history.replaceState(null,'');
 shelf=async function(){
   const id=++job;let list=[];
   try{if(db)list=await req(store('readonly').getAll())}catch(e){}
   if(id!==job)return;
   list=list.concat(mem.filter(m=>!list.some(b=>b.id===m.id))).sort((a,b)=>(b.last||b.id)-(a.last||a.id));
   const recent=list.find(b=>b.last);
-  $('cont').hidden=!recent;if(recent)fill($('cont'),'كمّل قراءة',recent);
+  $('cont').hidden=!recent;
+  hero.replaceChildren();if(recent){const h=el('button','book',recent.cover?'':recent.name);h.style.background='var(--grad) center/cover';paint(h,recent);h.onclick=()=>open(recent);hero.append(book3d(h,recent))}if(recent)fill($('cont'),'كمّل قراءة',recent);
   const others=list.filter(b=>b!==recent);pick.hidden=!others.length;if(others.length)fill(pick,'كتاب اليوم',others[Math.floor(Date.now()/864e5)%others.length]);
   const q=$('q').value.trim().toLowerCase();
   const test={all:()=>1,now:b=>b.last&&pct(b)<100,done:b=>pct(b)===100,want:b=>b.want,fav:b=>b.fav};
   const found=list.filter(b=>test[f](b)&&(b.name+' '+(b.author||'')).toLowerCase().includes(q));
   $('shelf').textContent=found.length?'':'مفيش كتب هنا لسه.';
+  authors=new Map();
+  found.sort((a,b)=>(a.author||'\uffff').localeCompare(b.author||'\uffff','ar'));
   for(const b of found){
-    const s=el('div','slot'),c=el('button','book',b.cover?'':b.name),p=el('progress','prog'),m=el('div','meta');
+    const who=b.author||'من غير اسم كاتب';const s=el('div','slot'),c=el('button','book',b.cover?'':b.name),p=el('progress','prog'),m=el('div','meta');
     c.style.background='var(--grad) center/cover';paint(c,b);c.setAttribute('aria-label',b.name);c.onclick=()=>open(b);
     p.max=100;p.value=pct(b);m.append(el('span','',b.author||'مؤلف غير معروف'),el('span','',pct(b)+'%'));
     const fav=el('button','fav',b.fav?'♥':'♡'),more=el('button','more','⋯'),menu=el('div','menu');menu.hidden=true;
@@ -694,8 +765,14 @@ shelf=async function(){
       mem=mem.filter(y=>y.id!==b.id);try{if(db)await req(store('readwrite').delete(b.id))}catch(e){}shelf();
     };
     menu.append(field('name','اسم الكتاب'),field('author','المؤلف'),w,x);
-    s.append(c,fav,more,el('div','name',b.name),m,p,menu);$('shelf').append(s);
+    s.append(book3d(c,b),fav,more,el('div','name',b.name),m,p,menu);if(!authors.has(who))authors.set(who,[]);authors.get(who).push(s);
   }
+  for(const [name,slots] of authors){
+    const t=el('button','auth');t.append(face(name),el('span','',name),el('small','',slots.length+' كتاب'));
+    t.onclick=()=>{current=name;drawAuthor();page3.scrollTop=0;page3.hidden=false;history.pushState('author','')};
+    $('shelf').append(t);
+  }
+  if(!page3.hidden)drawAuthor();
   const days=[6,5,4,3,2,1,0].map(o=>[new Date(Date.now()-o*864e5).toLocaleDateString('ar-EG',{weekday:'narrow'}),log[day(o)]||0]);
   const max=Math.max(1,...days.map(d=>d[1]));
   bars.replaceChildren(...days.map(([n,v])=>{const d=el('div'),i=el('i');i.style.height=4+v/max*70+'px';d.append(v||'',i,n);return d}));
