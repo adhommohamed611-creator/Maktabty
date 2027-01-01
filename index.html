@@ -925,7 +925,9 @@ function editBook(b,view){
     const prev=el('div','prev3');prev.append(view(front,b));
     const back=el('button','','→ رجوع'),reset=el('button','','رجّع الأصلي');
     back.onclick=()=>history.back();
-    const find=el('button','','🔎 دوّر على صورة الغلاف');find.onclick=()=>window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent('غلاف كتاب '+b.name+' '+(b.author||'')),'_blank');
+    const find=el('a','','🔎 دوّر على صورة الغلاف في جوجل');find.target='_blank';find.rel='noopener';
+    find.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent('غلاف كتاب '+b.name+' '+(b.author||''));
+    find.style.cssText='display:block;text-align:center;color:inherit;border:1px solid;border-radius:30px;padding:10px';
     reset.onclick=()=>{if(b.orig!==undefined){b.cover=b.orig;delete b.orig}b.look=null;save(b).then(()=>{page.remove();removeEventListener('popstate',done);history.back();shelf()})};
     page.replaceChildren(back,prev,
       pic('صورة وش الغلاف',u=>{if(b.orig===undefined)b.orig=b.cover||'';b.cover=u}),
